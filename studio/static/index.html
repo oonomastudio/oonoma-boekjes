@@ -93,12 +93,42 @@
       </div>
     </div>
 
-    <label class="field">zoekwoorden voor beelden <span class="muted">(Engels, gescheiden door komma's — leeg laten = automatisch)</span>
-      <div class="row tight">
-        <input id="terms" class="grow" placeholder="misty forest, still lake, morning light">
-        <button id="terms-go" class="secondary">stel voor</button>
+    <div class="label">beelden</div>
+    <div class="seg" id="footage">
+      <button data-v="auto" class="active">automatisch zoeken<small>MoneyPrinterTurbo kiest de clips</small></button>
+      <button data-v="pixabay">zelf kiezen op Pixabay<small>jij kiest clips en volgorde</small></button>
+    </div>
+
+    <div class="footage" data-footage="auto">
+      <label class="field">zoekwoorden voor beelden <span class="muted">(Engels, gescheiden door komma's — leeg laten = automatisch)</span>
+        <div class="row tight">
+          <input id="terms" class="grow" placeholder="misty forest, still lake, morning light">
+          <button id="terms-go" class="secondary">stel voor</button>
+        </div>
+      </label>
+    </div>
+
+    <div class="footage hidden" data-footage="pixabay">
+      <div id="pb-connect" class="pb-connect hidden">
+        <p>Koppel je Pixabay-account om zelf clips te zoeken en te kiezen. Een gratis sleutel vind je op
+          <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">pixabay.com/api/docs</a> (na inloggen, onder “Parameters” → <i>key</i>).</p>
+        <div class="row tight">
+          <input id="pb-key" class="grow" type="password" autocomplete="off" placeholder="Pixabay API-sleutel">
+          <button id="pb-save" class="secondary">koppelen</button>
+        </div>
       </div>
-    </label>
+      <div id="pb-main" class="hidden">
+        <div class="row tight">
+          <input id="pb-q" class="grow" placeholder="zoek clips, bijv. oak tree wind">
+          <button id="pb-go" class="secondary">zoeken</button>
+        </div>
+        <p class="muted pb-status"><span id="pb-linked"></span> · <button id="pb-unlink" class="link">ontkoppelen</button>
+          · klik op een clip om hem te kiezen; de volgorde van kiezen is de volgorde in de video.</p>
+        <div id="pb-tray" class="pb-tray"></div>
+        <div id="pb-results" class="pb-grid"></div>
+        <button id="pb-more" class="secondary hidden">meer laden</button>
+      </div>
+    </div>
 
     <div class="grid">
       <label class="field">muziek
@@ -124,10 +154,10 @@
     <details class="advanced">
       <summary>meer instellingen</summary>
       <div class="grid">
-        <label class="field">beeldbron
+        <label class="field">beeldbron bij automatisch zoeken
           <select id="video_source">
             <option value="pexels">Pexels</option>
-            <option value="pixabay">Pixabay</option>
+            <option value="pixabay">Pixabay (sleutel in config.toml van MPT)</option>
             <option value="coverr">Coverr</option>
             <option value="local">eigen materiaal (MoneyPrinterTurbo)</option>
           </select>

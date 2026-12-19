@@ -107,3 +107,23 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 12px; max-width: 90vw; font-size: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
 .toast.err { background: var(--danger); }
+
+.footage { margin-bottom: 6px; }
+.pb-connect p { font-size: 14px; margin: 0 0 10px; }
+.pb-connect a, .pb-grid a { color: var(--accent); }
+.pb-status { margin: 8px 0 12px; }
+.pb-tray { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+.pb-tray:empty::before { content: "nog geen clips gekozen"; color: var(--muted); font-size: 13px; }
+.pb-tray .sel { position: relative; flex: 0 0 96px; }
+.pb-tray img { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; display: block; }
+.pb-tray .n { position: absolute; top: 3px; left: 3px; background: var(--ink); color: #fff; font-size: 11px; border-radius: 99px; padding: 0 6px; }
+.pb-tray .x { position: absolute; top: 2px; right: 2px; border: 0; background: rgba(0,0,0,.55); color: #fff; border-radius: 99px; width: 18px; height: 18px; line-height: 16px; cursor: pointer; padding: 0; }
+.pb-tray .sum { flex: 0 0 auto; align-self: center; font-size: 12px; color: var(--muted); padding-left: 6px; }
+.pb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.clip { position: relative; border-radius: 8px; overflow: hidden; cursor: pointer; background: #ddd; aspect-ratio: 16/9; border: 2px solid transparent; padding: 0; }
+.clip img, .clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.clip .d { position: absolute; bottom: 4px; right: 5px; font-size: 11px; color: #fff; background: rgba(0,0,0,.5); border-radius: 4px; padding: 0 4px; }
+.clip .n { position: absolute; top: 4px; left: 4px; background: var(--accent); color: #fff; font-size: 12px; border-radius: 99px; padding: 0 7px; }
+.clip.on { border-color: var(--accent); }
+#pb-main input, #pb-connect input { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 15px; }
+.clip .n, .clip .d { z-index: 1; }

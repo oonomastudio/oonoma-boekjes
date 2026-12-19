@@ -51,9 +51,32 @@ er een video wordt gemaakt, pakt de studio die bij het openen weer op.
 | `MPT_API_KEY` | (leeg)                  | `app.api_key` uit MoneyPrinterTurbo's `config.toml`, als die is ingesteld |
 | `STUDIO_PORT` | `8090`                  | poort van de studio                                    |
 | `STUDIO_HOST` | `127.0.0.1`             | `0.0.0.0` om de studio op je netwerk beschikbaar te maken |
+| `PIXABAY_API_KEY` | (leeg)              | Pixabay-sleutel; kan ook gewoon in de studio worden ingevuld |
 
 De studio stuurt de API-aanroepen zelf door naar MoneyPrinterTurbo. Je hoeft
 daar dus geen CORS in te stellen, en de API-sleutel komt niet in de browser.
+
+## Pixabay koppelen
+
+1. Maak een gratis account op pixabay.com en kopieer je sleutel van
+   <https://pixabay.com/api/docs/> (onder “Parameters” → *key*).
+2. Kies in de studio bij **beelden** voor *zelf kiezen op Pixabay*, plak de
+   sleutel en klik op **koppelen**. De studio test de sleutel meteen.
+3. Zoek clips (Engelse zoektermen werken het best). Beweeg over een clip voor
+   een voorbeeld en klik om hem te kiezen. De volgorde waarin je kiest is de
+   volgorde in de video.
+
+Bij **maak video** downloadt de studio de gekozen clips van Pixabay, uploadt ze
+als eigen materiaal naar MoneyPrinterTurbo en laat de video daarvan maken. Zijn
+de clips samen korter dan de gesproken tekst, dan herhaalt MoneyPrinterTurbo ze.
+
+De sleutel staat alleen in `studio/.settings.json` op je eigen computer. Dat
+bestand gaat niet mee in git. In MoneyPrinterTurbo's `config.toml` hoeft voor
+deze route niets te veranderen.
+
+Wil je MoneyPrinterTurbo zelf op Pixabay laten zoeken (*automatisch zoeken*,
+met onder *meer instellingen* beeldbron *Pixabay*)? Zet de sleutel dan ook in
+MoneyPrinterTurbo's `config.toml`: `pixabay_api_keys = ["jouw-sleutel"]`.
 
 ## Verhalen bijwerken
 

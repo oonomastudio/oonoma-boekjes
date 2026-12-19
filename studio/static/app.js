@@ -37,7 +37,7 @@ const PRESETS = {
 const DEFAULTS = {
   mode: "story", story: null, parts: ["motto", "slotgedachte", "reflectie"], preset: "stil",
   video_aspect: "9:16", voice: "nl-NL-FennaNeural-Female", bgm: "random", subtitle_enabled: true,
-  video_source: "pexels", video_count: 1, terms: "", ...PRESETS.stil.values,
+  video_source: "pexels", video_count: 1, terms: "", footage: "auto", pbSelected: [], ...PRESETS.stil.values,
 };
 
 let S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
@@ -262,6 +262,110 @@ async function loadMusic() {
   } catch { /* MPT nog niet bereikbaar */ }
 }
 
+/* ---------------------------- Pixabay ----------------------------- */
+
+const PB = { page: 1, q: "", hits: [] };
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function setFootage(v) {
+  S.footage = v;
+  $$("#footage button").forEach((b) => b.classList.toggle("active", b.dataset.v === v));
+  $$(".footage").forEach((el) => el.classList.toggle("hidden", el.dataset.footage !== v));
+  if (v === "pixabay" && !$("#pb-q").value) $("#pb-q").value = (S.terms || "").split(",")[0].trim();
+  save();
+}
+
+function showPixabayLink(info) {
+  $("#pb-connect").classList.toggle("hidden", info.set);
+  $("#pb-main").classList.toggle("hidden", !info.set);
+  $("#pb-linked").textContent = info.set ? `Pixabay gekoppeld (sleutel …${info.hint})` : "";
+}
+
+async function savePixabayKey(key) {
+  const btn = $("#pb-save"); btn.disabled = true; btn.textContent = "controleren…";
+  try {
+    const d = await api("/studio/settings", { method: "POST", body: { pixabay_api_key: key } });
+    showPixabayLink(d.pixabay);
+    $("#pb-key").value = "";
+    if (d.pixabay.set) toast("Pixabay is gekoppeld.");
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = "koppelen"; }
+}
+
+async function pixabaySearch(more = false) {
+  const q = $("#pb-q").value.trim();
+  if (!q) return toast("Typ eerst een zoekterm.", true);
+  if (!more) { PB.page = 1; PB.q = q; PB.hits = []; $("#pb-results").innerHTML = ""; } else PB.page++;
+  const btn = $("#pb-go"); btn.disabled = true;
+  try {
+    const d = await api(`/studio/pixabay/search?q=${encodeURIComponent(PB.q)}&page=${PB.page}&per_page=24`);
+    PB.hits.push(...d.hits);
+    renderResults(d.hits);
+    if (!PB.hits.length) $("#pb-results").innerHTML = `<p class="muted">Niets gevonden. Probeer een Engelse zoekterm.</p>`;
+    $("#pb-more").classList.toggle("hidden", PB.hits.length >= d.total || !d.hits.length);
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; }
+}
+
+function renderResults(hits) {
+  const box = $("#pb-results");
+  for (const h of hits) {
+    const b = document.createElement("button");
+    b.className = "clip"; b.dataset.id = h.id;
+    b.title = `${h.tags} — ${h.user} (Pixabay)`;
+    b.innerHTML = `<img loading="lazy" src="${esc(h.thumbnail)}" alt=""><span class="d">${h.duration}s</span>`;
+    b.onmouseenter = () => {
+      if (!h.preview || $("video", b)) return;
+      const v = Object.assign(document.createElement("video"), { src: h.preview, muted: true, loop: true, playsInline: true, autoplay: true });
+      b.appendChild(v);
+    };
+    b.onmouseleave = () => $("video", b)?.remove();
+    b.onclick = () => toggleClip(h);
+    box.appendChild(b);
+  }
+  markSelected();
+}
+
+function toggleClip(h) {
+  const i = S.pbSelected.findIndex((x) => x.id === h.id);
+  if (i >= 0) S.pbSelected.splice(i, 1);
+  else S.pbSelected.push({ id: h.id, thumbnail: h.thumbnail, duration: h.duration, tags: h.tags });
+  markSelected(); save();
+}
+
+function markSelected() {
+  $$("#pb-results .clip").forEach((c) => {
+    const i = S.pbSelected.findIndex((x) => x.id === +c.dataset.id);
+    c.classList.toggle("on", i >= 0);
+    $(".n", c)?.remove();
+    if (i >= 0) c.insertAdjacentHTML("beforeend", `<span class="n">${i + 1}</span>`);
+  });
+  const tray = $("#pb-tray"); tray.innerHTML = "";
+  S.pbSelected.forEach((h, i) => {
+    const d = document.createElement("div");
+    d.className = "sel"; d.title = h.tags;
+    d.innerHTML = `<img src="${esc(h.thumbnail)}" alt=""><span class="n">${i + 1}</span><button class="x" title="weghalen">×</button>`;
+    $(".x", d).onclick = () => toggleClip(h);
+    tray.appendChild(d);
+  });
+  if (S.pbSelected.length) {
+    const total = S.pbSelected.reduce((a, h) => a + (h.duration || 0), 0);
+    tray.insertAdjacentHTML("beforeend", `<span class="sum">${S.pbSelected.length} clips · ${fmtTime(total)} beeld</span>`);
+  }
+}
+
+function bindPixabay() {
+  $$("#footage button").forEach((b) => b.onclick = () => setFootage(b.dataset.v));
+  $("#pb-save").onclick = () => { const k = $("#pb-key").value.trim(); if (k) savePixabayKey(k); };
+  $("#pb-key").onkeydown = (e) => { if (e.key === "Enter") $("#pb-save").click(); };
+  $("#pb-unlink").onclick = () => { if (confirm("Pixabay ontkoppelen?")) savePixabayKey(""); };
+  $("#pb-go").onclick = () => pixabaySearch();
+  $("#pb-q").onkeydown = (e) => { if (e.key === "Enter") pixabaySearch(); };
+  $("#pb-more").onclick = () => pixabaySearch(true);
+  markSelected();
+  setFootage(S.footage);
+}
+
 /* ---------------------------- maken ------------------------------- */
 
 function buildParams() {
@@ -305,10 +409,20 @@ const stageFor = (p) => STAGES.filter(([n]) => p >= n).pop()[1];
 async function make() {
   const params = buildParams();
   if (!params.video_script) return toast("Er is nog geen script om voor te lezen.", true);
+  const usePixabay = S.footage === "pixabay";
+  if (usePixabay && !S.pbSelected.length) return toast("Kies eerst een of meer clips op Pixabay.", true);
   const btn = $("#make"); btn.disabled = true;
   $("#job").classList.remove("hidden"); $("#result").innerHTML = "";
-  setProgress(0, "opdracht versturen…");
   try {
+    if (usePixabay) {
+      setProgress(1, `${S.pbSelected.length} clips van Pixabay ophalen en klaarzetten…`);
+      const { files } = await api("/studio/pixabay/import", { method: "POST", body: { ids: S.pbSelected.map((h) => h.id) } });
+      Object.assign(params, {
+        video_source: "local", video_concat_mode: "sequential", video_terms: null,
+        video_materials: files.map((f) => ({ provider: "local", url: f, duration: 0 })),
+      });
+    }
+    setProgress(2, "opdracht versturen…");
     const { task_id } = await api("/api/v1/videos", { method: "POST", body: params });
     localStorage.setItem(STORE + "-job", task_id);
     await follow(task_id);
@@ -402,6 +516,8 @@ async function loadHistory() {
 async function init() {
   bindControls();
   syncControls();
+  bindPixabay();
+  fetch("/studio/config").then((r) => r.json()).then((c) => showPixabayLink(c.pixabay)).catch(() => {});
 
   stories = await (await fetch("/stories.json")).json();
   const sel = $("#story");
