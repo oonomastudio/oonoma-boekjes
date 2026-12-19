@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oonoma studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">oonoma <span>studio</span></div>
+  <div id="conn" class="conn" title="verbinding met MoneyPrinterTurbo"><i></i><span>verbinden…</span></div>
+</header>
+
+<main>
+  <!-- STAP 1 ---------------------------------------------------------- -->
+  <section class="step" id="step-text">
+    <h2><b>1</b> tekst</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="story">uit een boekje</button>
+      <button class="tab" data-mode="own">eigen tekst</button>
+      <button class="tab" data-mode="ai">laat AI schrijven</button>
+    </div>
+
+    <div class="mode" data-mode="story">
+      <div class="row">
+        <label class="field grow">verhaal
+          <select id="story"></select>
+        </label>
+      </div>
+      <p id="story-sub" class="muted"></p>
+      <div id="parts" class="parts"></div>
+      <label class="check"><input type="checkbox" id="refrain-once" checked> refrein maar één keer laten voorlezen</label>
+    </div>
+
+    <div class="mode hidden" data-mode="own">
+      <p class="muted">Plak of schrijf hieronder je eigen tekst. Die wordt woord voor woord voorgelezen.</p>
+    </div>
+
+    <div class="mode hidden" data-mode="ai">
+      <div class="row">
+        <label class="field grow">onderwerp
+          <input id="ai-subject" placeholder="bijv. de stilte tussen twee gedachten">
+        </label>
+        <label class="field narrow">alinea's
+          <input id="ai-paras" type="number" min="1" max="10" value="2">
+        </label>
+        <button id="ai-go" class="secondary">schrijf script</button>
+      </div>
+      <p class="muted">Het script verschijnt hieronder; je kunt het daarna nog bijschaven.</p>
+    </div>
+
+    <label class="field">titel van de video
+      <input id="subject" placeholder="wordt automatisch ingevuld">
+    </label>
+    <label class="field">script — dit wordt voorgelezen
+      <textarea id="script" rows="12" spellcheck="true"></textarea>
+    </label>
+    <p class="meta"><span id="words">0 woorden</span> · <span id="duration">≈ 0:00</span></p>
+  </section>
+
+  <!-- STAP 2 ---------------------------------------------------------- -->
+  <section class="step" id="step-look">
+    <h2><b>2</b> beeld &amp; stem</h2>
+
+    <div class="label">sfeer</div>
+    <div class="presets" id="presets"></div>
+
+    <div class="grid">
+      <div>
+        <div class="label">formaat</div>
+        <div class="seg" id="aspect">
+          <button data-v="9:16" class="active"><i class="ar ar-916"></i>staand<small>reels · shorts</small></button>
+          <button data-v="16:9"><i class="ar ar-169"></i>liggend<small>youtube</small></button>
+          <button data-v="1:1"><i class="ar ar-11"></i>vierkant<small>feed</small></button>
+        </div>
+      </div>
+      <div>
+        <label class="field">stem
+          <div class="row tight">
+            <select id="voice" class="grow">
+              <option value="nl-NL-FennaNeural-Female">Fenna — vrouw, NL</option>
+              <option value="nl-NL-ColetteNeural-Female">Colette — vrouw, NL</option>
+              <option value="nl-NL-MaartenNeural-Male">Maarten — man, NL</option>
+              <option value="nl-BE-DenaNeural-Female">Dena — vrouw, BE</option>
+              <option value="nl-BE-ArnaudNeural-Male">Arnaud — man, BE</option>
+            </select>
+          </div>
+        </label>
+        <label class="field">spreektempo <output id="rate-out"></output>
+          <input id="voice_rate" type="range" min="0.7" max="1.2" step="0.05">
+        </label>
+      </div>
+    </div>
+
+    <label class="field">zoekwoorden voor beelden <span class="muted">(Engels, gescheiden door komma's — leeg laten = automatisch)</span>
+      <div class="row tight">
+        <input id="terms" class="grow" placeholder="misty forest, still lake, morning light">
+        <button id="terms-go" class="secondary">stel voor</button>
+      </div>
+    </label>
+
+    <div class="grid">
+      <label class="field">muziek
+        <select id="bgm"><option value="random">willekeurig</option><option value="">geen muziek</option></select>
+      </label>
+      <label class="field">muziekvolume <output id="bgm-out"></output>
+        <input id="bgm_volume" type="range" min="0" max="0.6" step="0.05">
+      </label>
+    </div>
+
+    <div class="grid">
+      <label class="check"><input type="checkbox" id="subtitle_enabled"> ondertitels tonen</label>
+      <label class="field">positie ondertitels
+        <select id="subtitle_position">
+          <option value="bottom">onderaan</option>
+          <option value="two_thirds_bottom">onderste derde</option>
+          <option value="center">midden</option>
+          <option value="top">bovenaan</option>
+        </select>
+      </label>
+    </div>
+
+    <details class="advanced">
+      <summary>meer instellingen</summary>
+      <div class="grid">
+        <label class="field">beeldbron
+          <select id="video_source">
+            <option value="pexels">Pexels</option>
+            <option value="pixabay">Pixabay</option>
+            <option value="coverr">Coverr</option>
+            <option value="local">eigen materiaal (MoneyPrinterTurbo)</option>
+          </select>
+        </label>
+        <label class="field">lengte per shot <output id="clip-out"></output>
+          <input id="video_clip_duration" type="range" min="2" max="10" step="1">
+        </label>
+        <label class="field">overgang
+          <select id="video_transition_mode">
+            <option value="">geen (harde knip)</option>
+            <option value="FadeIn">vervagen</option>
+            <option value="FadeOut">uitvagen</option>
+            <option value="SlideIn">inschuiven</option>
+            <option value="ZoomIn">inzoomen</option>
+            <option value="Shuffle">wisselend</option>
+          </select>
+        </label>
+        <label class="field">volgorde beelden
+          <select id="video_concat_mode">
+            <option value="random">willekeurig</option>
+            <option value="sequential">op volgorde</option>
+          </select>
+        </label>
+        <label class="field">beweging bij foto's
+          <select id="image_motion">
+            <option value="zoom">langzaam zoomen</option>
+            <option value="static">stilstaand</option>
+          </select>
+        </label>
+        <label class="field">lettertype
+          <select id="font_name">
+            <option value="BeVietnamPro-Medium.ttf">Be Vietnam Pro</option>
+            <option value="BeVietnamPro-Bold.ttf">Be Vietnam Pro vet</option>
+            <option value="Charm-Regular.ttf">Charm (handschrift)</option>
+            <option value="STHeitiMedium.ttc">Heiti (standaard MPT)</option>
+          </select>
+        </label>
+        <label class="field">lettergrootte <output id="font-out"></output>
+          <input id="font_size" type="range" min="30" max="90" step="2">
+        </label>
+        <label class="field">tekstkleur
+          <input id="text_fore_color" type="color">
+        </label>
+        <label class="field">randdikte letters <output id="stroke-out"></output>
+          <input id="stroke_width" type="range" min="0" max="4" step="0.5">
+        </label>
+        <label class="field">aantal versies
+          <input id="video_count" type="number" min="1" max="5">
+        </label>
+        <label class="check"><input type="checkbox" id="match_materials_to_script"> beelden afstemmen op de volgorde van de tekst</label>
+        <label class="check"><input type="checkbox" id="word_by_word"> ondertitels woord voor woord</label>
+      </div>
+    </details>
+  </section>
+
+  <!-- STAP 3 ---------------------------------------------------------- -->
+  <section class="step" id="step-make">
+    <h2><b>3</b> maken</h2>
+    <button id="make" class="primary">maak video</button>
+    <div id="job" class="job hidden">
+      <div class="bar"><i id="bar"></i></div>
+      <p id="job-status" class="muted"></p>
+    </div>
+    <div id="result" class="result"></div>
+
+    <h3>eerder gemaakt <button id="refresh" class="link">vernieuwen</button></h3>
+    <div id="history" class="history"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
