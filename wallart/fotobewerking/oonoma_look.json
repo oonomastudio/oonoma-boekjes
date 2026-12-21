@@ -1,0 +1,73 @@
+{
+  "naam": "oonoma warm stil",
+  "versie": "2026-12-a",
+  "belichting": {
+    "auto": true,
+    "doel_middengrijs": 0.18,
+    "max_ophelderen_ev": 1.0,
+    "max_verdonkeren_ev": 0.33
+  },
+  "witbalans": {
+    "warmte": 0.04,
+    "tint": 0.0
+  },
+  "toon": {
+    "hooglicht_zachtheid": 0.6,
+    "contrast": 0.18,
+    "zwart_optillen": 0.035,
+    "wit_plafond": 0.02
+  },
+  "kleur": {
+    "verzadiging": 0.82,
+    "blauw_ontzadigen": 0.55,
+    "blauw_naar_warm": 0.25
+  },
+  "splittoning": {
+    "schaduw_kleur": [
+      184,
+      111,
+      73
+    ],
+    "schaduw_sterkte": 0.06,
+    "hooglicht_kleur": [
+      245,
+      240,
+      232
+    ],
+    "hooglicht_sterkte": 0.05
+  },
+  "lut": {
+    "bestand": null,
+    "sterkte": 1.0
+  },
+  "referentie": {
+    "bestand": null,
+    "sterkte": 0.5
+  },
+  "korrel": {
+    "sterkte": 0.012,
+    "grootte": 1.3,
+    "web_factor": 0.6
+  },
+  "export": {
+    "dpi": 300,
+    "afloop_mm": 3,
+    "formaten": [
+      {
+        "naam": "30x40",
+        "breedte_cm": 30,
+        "hoogte_cm": 40
+      },
+      {
+        "naam": "40x50",
+        "breedte_cm": 40,
+        "hoogte_cm": 50
+      }
+    ],
+    "jpeg_kwaliteit": 95,
+    "web_lange_zijde": 2000,
+    "master_tiff": true,
+    "artiest": "oonoma",
+    "copyright": "© oonoma"
+  }
+}
