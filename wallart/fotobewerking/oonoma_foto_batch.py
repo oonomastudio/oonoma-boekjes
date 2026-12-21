@@ -638,29 +638,95 @@ def _werker(args):
 # contactblad & manifest
 # ---------------------------------------------------------------------------
 
+def _lettertype(grootte: int):
+    from PIL import ImageFont
+    for naam in ("segoeui.ttf", "arial.ttf", "DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(naam, grootte)
+        except OSError:
+            continue
+    try:
+        return ImageFont.load_default(size=grootte)
+    except TypeError:
+        return ImageFont.load_default()
+
+
 def maak_contactblad(items: list[dict], uit: Path, look: dict) -> Path | None:
+    """Overzicht in één blad + genummerde pagina's (20 per pagina) om een selectie te maken."""
     webs = []
     for item in items:
         for u in item["uitvoer"]:
-            if u["soort"] == "web":
+            if u["soort"] == "web" and (uit / u["pad"]).exists():
                 webs.append((item["naam"], uit / u["pad"]))
     if not webs:
         return None
-    kolommen, cel, marge, tekst_h = 6, 320, 24, 22
-    rijen = math.ceil(len(webs) / kolommen)
     papier = tuple(int(look["export"].get("contactblad_achtergrond", "F5F0E8")[i:i + 2], 16) for i in (0, 2, 4))
-    blad = Image.new("RGB", (kolommen * (cel + marge) + marge, rijen * (cel + marge + tekst_h) + marge), papier)
-    teken = ImageDraw.Draw(blad)
-    for i, (naam, pad) in enumerate(webs):
-        with Image.open(pad) as im:
-            im.thumbnail((cel, cel))
-            x = marge + (i % kolommen) * (cel + marge) + (cel - im.width) // 2
-            y = marge + (i // kolommen) * (cel + marge + tekst_h) + (cel - im.height)
-            blad.paste(im, (x, y))
-        teken.text((marge + (i % kolommen) * (cel + marge), y + im.height + 4), naam, fill=(43, 41, 39))
+    inkt = (43, 41, 39)
+
+    def blad(reeks, start_nr, kolommen, cel, marge, tekst_h, groot):
+        rijen = math.ceil(len(reeks) / kolommen)
+        b = Image.new("RGB", (kolommen * (cel + marge) + marge, rijen * (cel + marge + tekst_h) + marge), papier)
+        teken = ImageDraw.Draw(b)
+        f_nr, f_naam = _lettertype(groot), _lettertype(max(12, groot // 2))
+        for i, (naam, pad) in enumerate(reeks):
+            with Image.open(pad) as im:
+                im.thumbnail((cel, cel))
+                x0 = marge + (i % kolommen) * (cel + marge)
+                y0 = marge + (i // kolommen) * (cel + marge + tekst_h)
+                b.paste(im, (x0 + (cel - im.width) // 2, y0 + (cel - im.height)))
+            teken.text((x0, y0 + cel + 4), f"{start_nr + i}", fill=inkt, font=f_nr)
+            teken.text((x0 + groot * 2.2, y0 + cel + 4 + groot // 3), naam, fill=inkt, font=f_naam)
+        return b
+
+    for oud in uit.glob("contactblad_*.jpg"):
+        oud.unlink()
+    per_pagina = 20
+    for p_i in range(0, len(webs), per_pagina):
+        pagina = blad(webs[p_i:p_i + per_pagina], p_i + 1, 4, 560, 28, 56, 36)
+        pagina.save(uit / f"contactblad_{p_i // per_pagina + 1:02d}.jpg", "JPEG", quality=90)
     pad = uit / "contactblad.jpg"
-    blad.save(pad, "JPEG", quality=90)
+    blad(webs, 1, 8, 240, 16, 30, 20).save(pad, "JPEG", quality=88)
     return pad
+
+
+def kopieer_selectie(keuzes: list[str], items: list[dict], uit: Path, doel: Path, met_masters: bool) -> int:
+    """Kopieert de gekozen foto's (nummer van het contactblad of bestandsnaam) naar `doel`."""
+    import shutil
+    namen = [i["naam"] for i in items]
+    gekozen, onbekend = [], []
+    for k in keuzes:
+        for deel in k.replace(",", " ").split():
+            if deel.isdigit() and 1 <= int(deel) <= len(items):
+                gekozen.append(items[int(deel) - 1])
+            elif Path(deel).stem in namen:
+                gekozen.append(items[namen.index(Path(deel).stem)])
+            else:
+                onbekend.append(deel)
+    for o in onbekend:
+        log.warning("selectie: '%s' niet gevonden", o)
+    gezien, lijst = set(), []
+    for item in gekozen:
+        if item["naam"] in gezien:
+            continue
+        gezien.add(item["naam"])
+        lijst.append(item)
+        for u in item["uitvoer"]:
+            if u["soort"] == "master" and not met_masters:
+                continue
+            bron = uit / u["pad"]
+            if not bron.exists():
+                log.warning("selectie: %s ontbreekt (eerst volledig exporteren, niet enkel --proef)", u["pad"])
+                continue
+            bestemming = doel / u["pad"]
+            bestemming.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(bron, bestemming)
+    doel.mkdir(parents=True, exist_ok=True)
+    with open(doel / "selectie.txt", "w", encoding="utf-8") as f:
+        for item in lijst:
+            nr = namen.index(item["naam"]) + 1
+            f.write(f"{nr}\t{item['bestand']}\n")
+    log.info("selectie: %d foto's gekopieerd naar %s", len(lijst), doel)
+    return len(lijst)
 
 
 def lees_manifest(uit: Path) -> dict:
@@ -735,6 +801,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--werkers", type=int, default=1, help="aantal foto's tegelijk (RAM!)")
     p.add_argument("--forceer", action="store_true", help="alles opnieuw, ook wat al actueel is")
     p.add_argument("--alleen", nargs="*", help="enkel deze bestandsnamen (zonder of met extensie)")
+    p.add_argument("--selectie", nargs="+",
+                   help="kopieer deze foto's (nummers van het contactblad of bestandsnamen) naar --selectie-map")
+    p.add_argument("--selectie-map", type=Path, help="doelmap voor --selectie")
+    p.add_argument("--met-masters", action="store_true", help="kopieer bij --selectie ook de 16-bit masters (±150 MB/foto)")
     args = p.parse_args(argv)
 
     map_in: Path = args.map_in.resolve()
@@ -799,9 +869,15 @@ def main(argv: list[str] | None = None) -> int:
         for taak in taken:
             verwerkt(_werker(taak))
 
-    blad = maak_contactblad([manifest[b.name] for b in bronnen if b.name in manifest], uit, look)
+    klaar_items = [manifest[b.name] for b in bronnen if b.name in manifest]
+    blad = maak_contactblad(klaar_items, uit, look)
     if blad:
-        log.info("contactblad: %s", blad)
+        log.info("contactblad: %s (+ genummerde pagina's contactblad_XX.jpg)", blad)
+    if args.selectie:
+        if not args.selectie_map:
+            log.error("--selectie vraagt ook --selectie-map")
+            return 2
+        kopieer_selectie(args.selectie, klaar_items, uit, args.selectie_map.resolve(), args.met_masters)
     log.info("klaar: %d gelukt, %d mislukt — uitvoer in %s", len(taken) - len(fouten), len(fouten), uit)
     return 1 if fouten else 0
 

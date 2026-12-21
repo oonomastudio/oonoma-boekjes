@@ -79,3 +79,13 @@ Tip: maak de look op het contactblad van een gemengde batch (zee, bos, stilleven
 ## RAW-instellingen
 
 NEF's worden ontwikkeld met de camerawitbalans, zonder automatische helderheid, lineair in 16 bit, met zachte hooglichtreconstructie. Bij RAW+JPEG met dezelfde naam gebruikt het script enkel de NEF.
+
+## een selectie maken
+
+Elke run maakt naast `contactblad.jpg` ook genummerde pagina's `contactblad_01.jpg`, `contactblad_02.jpg`, … (20 foto's per pagina, groot genoeg om scherpte te beoordelen). Kies de nummers en kopieer ze in één keer:
+
+```
+python oonoma_foto_batch.py --in ...\origineel --uit ...\bewerkt --selectie 3 7 12 DSC_0123 --selectie-map ...\selectie
+```
+
+Er wordt niets opnieuw bewerkt (alles is al actueel); de prints en webbeelden van de gekozen foto's gaan naar de selectiemap, met een `selectie.txt` als lijst. `--met-masters` kopieert ook de 16-bit masters (±150 MB per foto). Werkt enkel na een volledige export, niet na `--proef`.
