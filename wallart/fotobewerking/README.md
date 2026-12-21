@@ -48,13 +48,16 @@ Alles staat in één bestand. Verhoog `versie` als je iets wijzigt, zodat het ma
 
 | instelling | wat het doet | standaard |
 |---|---|---|
-| `belichting.doel_middengrijs` | hoe licht het gemiddelde van elke foto uitkomt | 0.18 |
-| `belichting.max_ophelderen_ev` / `max_verdonkeren_ev` | grenzen van de automatische correctie; lichte beelden blijven licht | 1.0 / 0.33 |
+| `belichting.doel_middengrijs` | hoe licht het gemiddelde van elke foto uitkomt | 0.20 |
+| `belichting.max_ophelderen_ev` / `max_verdonkeren_ev` | grenzen van de automatische correctie; lichte beelden blijven licht | 2.5 / 0.33 |
+| `belichting.hooglicht_ruimte_ev` | hoeveel stops de lucht in de zachte schouder mag lopen: hoger = lichtere, luchtigere beelden | 1.0 |
+| `belichting.zwartpunt_sterkte` | haalt de grijze waas van bewolkte dagen weg vóór de matte laag | 1.0 |
 | `witbalans.warmte` | warmer (+) of koeler (−) | 0.04 |
 | `toon.contrast` | zachte S-curve | 0.18 |
+| `toon.middentonen_licht` | tilt de middentonen op: luchtig, high-key | 0.12 |
 | `toon.zwart_optillen` / `wit_plafond` | mat: nooit diepzwart, nooit spierwit | 0.035 / 0.02 |
-| `kleur.verzadiging` | algemene verzadiging (1 = origineel) | 0.82 |
-| `kleur.blauw_ontzadigen` / `blauw_naar_warm` | geen koel blauw: zee en lucht worden warm-neutraal | 0.55 / 0.25 |
+| `kleur.verzadiging` | algemene verzadiging (1 = origineel) | 0.92 |
+| `kleur.blauw_ontzadigen` / `blauw_naar_warm` | geen koel blauw: zee en lucht worden warm-neutraal | 0.55 / 0.15 |
 | `splittoning` | terracotta in de schaduwen, linnen in de hooglichten | 0.06 / 0.05 |
 | `korrel.sterkte` / `grootte` | subtiele analoge korrel, het sterkst in de middentonen | 0.012 / 1.3 |
 | `lut.bestand` | optionele `.cube`-LUT (bv. uit Darktable of Resolve), bovenop de look | — |

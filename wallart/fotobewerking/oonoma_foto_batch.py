@@ -74,12 +74,16 @@ log = logging.getLogger("oonoma_foto")
 
 STANDAARD_LOOK: dict = {
     "naam": "oonoma warm stil",
-    "versie": "2026-12-a",
+    "versie": "2026-12-b",
     "belichting": {
         "auto": True,
-        "doel_middengrijs": 0.18,   # lineaire luminantie waar het 'gemiddelde' van de foto op uitkomt
-        "max_ophelderen_ev": 1.0,   # onderbelichte foto's hooguit 1 stop lichter
+        "doel_middengrijs": 0.20,   # lineaire luminantie waar het 'gemiddelde' van de foto op uitkomt
+        "max_ophelderen_ev": 2.5,   # RAW zonder cameracurve heeft vaak 1,5–2,5 stop nodig
         "max_verdonkeren_ev": 0.33, # lichte beelden (mist, zand, linnen) blijven licht: hooguit 1/3 stop donkerder
+        "hooglicht_ruimte_ev": 1.0, # lucht mag zoveel stops in de zachte schouder lopen (zacht, licht, niet uitgebrand)
+        "zwartpunt_percentiel": 0.5,# donkerste 0,5% wordt zwart vóór de matte laag: haalt de waas van grijze dagen weg
+        "zwartpunt_sterkte": 1.0,   # 0 = uit
+        "zwartpunt_max": 0.04,      # nooit meer dan dit (lineair) wegsnijden
     },
     "witbalans": {
         "warmte": 0.04,             # + = warmer (rood op, blauw neer)
@@ -88,13 +92,14 @@ STANDAARD_LOOK: dict = {
     "toon": {
         "hooglicht_zachtheid": 0.6, # 0 = hard clippen, 1 = heel zachte schouder
         "contrast": 0.18,           # S-curve 0..1
+        "middentonen_licht": 0.12,  # tilt de middentonen op: luchtig, high-key (0 = uit)
         "zwart_optillen": 0.035,    # mat, nooit diepzwart
         "wit_plafond": 0.02,        # nooit spierwit
     },
     "kleur": {
-        "verzadiging": 0.82,        # 1 = ongewijzigd
+        "verzadiging": 0.92,        # 1 = ongewijzigd
         "blauw_ontzadigen": 0.55,   # extra ontzadiging van blauw/cyaan (strikt warm-neutraal)
-        "blauw_naar_warm": 0.25,    # duwt blauwe tinten richting warm grijs
+        "blauw_naar_warm": 0.15,    # duwt blauwe tinten richting warm grijs
     },
     "splittoning": {
         "schaduw_kleur": [184, 111, 73],      # terracotta #b86f49
@@ -266,19 +271,36 @@ def lees_exif(pad: Path) -> dict:
 # de look
 # ---------------------------------------------------------------------------
 
-def belichting_normaliseren(rgb: np.ndarray, cfg: dict, extra_ev: float) -> tuple[np.ndarray, float]:
-    ev = 0.0
+def belichting_normaliseren(rgb: np.ndarray, cfg: dict, extra_ev: float) -> tuple[np.ndarray, dict]:
+    """Zwartpunt + belichting in lineair licht.
+
+    De belichting mikt op een vast middengrijs, maar mag de lichtste 0,5% (meestal de lucht)
+    niet verder duwen dan `hooglicht_ruimte_ev` stops in de zachte schouder.
+    """
+    zwart, ev = 0.0, 0.0
     if cfg["auto"]:
         y = luma(rgb[::8, ::8])
-        y = y[(y > 1e-4) & (y < 0.98)]
-        if y.size:
-            sleutel = float(np.exp(np.mean(np.log(y))))
+        if cfg.get("zwartpunt_sterkte", 0):
+            zwart = float(np.percentile(y, cfg["zwartpunt_percentiel"])) * cfg["zwartpunt_sterkte"]
+            zwart = min(max(zwart, 0.0), cfg["zwartpunt_max"])
+            y = np.clip((y - zwart) / (1 - zwart), 0, None)
+        geldig = y[(y > 1e-4) & (y < 0.98)]
+        if geldig.size:
+            sleutel = float(np.exp(np.mean(np.log(geldig))))
             ev = math.log2(cfg["doel_middengrijs"] / max(sleutel, 1e-6))
+            if ev > 0:
+                hoog = float(np.percentile(y, 99.5))
+                plafond = math.log2((2.0 ** cfg.get("hooglicht_ruimte_ev", 1.0)) / max(hoog, 1e-6))
+                ev = min(ev, max(plafond, 0.0))
             ev = max(-cfg["max_verdonkeren_ev"], min(cfg["max_ophelderen_ev"], ev))
+    if zwart:
+        rgb -= np.float32(zwart)
+        rgb *= np.float32(1 / (1 - zwart))
+        np.clip(rgb, 0, None, out=rgb)
     ev += extra_ev
     if ev:
         rgb *= np.float32(2.0 ** ev)
-    return rgb, ev
+    return rgb, {"belichting_ev": round(ev, 3), "zwartpunt": round(zwart, 4)}
 
 
 def witbalans(rgb: np.ndarray, cfg: dict) -> np.ndarray:
@@ -299,6 +321,9 @@ def hooglicht_schouder(rgb: np.ndarray, zachtheid: float) -> np.ndarray:
 
 
 def toon(rgb: np.ndarray, cfg: dict) -> np.ndarray:
+    licht = cfg.get("middentonen_licht", 0)
+    if licht:
+        np.power(np.clip(rgb, 0, 1, out=rgb), np.float32(1 / (1 + licht)), out=rgb)
     c = np.float32(cfg["contrast"])
     if c:
         s = rgb * rgb * (3 - 2 * rgb)
@@ -401,7 +426,7 @@ def referentie_afstemmen(srgb: np.ndarray, ref_stat, sterkte: float) -> np.ndarr
 
 def pas_look_toe(lineair: np.ndarray, look: dict, extra_ev: float, lut, ref_stat) -> tuple[np.ndarray, dict]:
     """Lineair in, weergave-sRGB (0..1) uit."""
-    rgb, ev = belichting_normaliseren(lineair, look["belichting"], extra_ev)
+    rgb, info = belichting_normaliseren(lineair, look["belichting"], extra_ev)
     rgb = witbalans(rgb, look["witbalans"])
     rgb = hooglicht_schouder(rgb, look["toon"]["hooglicht_zachtheid"])
     rgb = lineair_naar_srgb(rgb)
@@ -414,7 +439,7 @@ def pas_look_toe(lineair: np.ndarray, look: dict, extra_ev: float, lut, ref_stat
     if ref_stat is not None and look["referentie"]["sterkte"]:
         rgb = referentie_afstemmen(rgb, ref_stat, look["referentie"]["sterkte"])
     np.clip(rgb, 0, 1, out=rgb)
-    return rgb, {"belichting_ev": round(ev, 3)}
+    return rgb, info
 
 
 # ---------------------------------------------------------------------------

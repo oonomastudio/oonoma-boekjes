@@ -1,11 +1,15 @@
 {
   "naam": "oonoma warm stil",
-  "versie": "2026-12-a",
+  "versie": "2026-12-b",
   "belichting": {
     "auto": true,
-    "doel_middengrijs": 0.18,
-    "max_ophelderen_ev": 1.0,
-    "max_verdonkeren_ev": 0.33
+    "doel_middengrijs": 0.2,
+    "max_ophelderen_ev": 2.5,
+    "max_verdonkeren_ev": 0.33,
+    "hooglicht_ruimte_ev": 1.0,
+    "zwartpunt_percentiel": 0.5,
+    "zwartpunt_sterkte": 1.0,
+    "zwartpunt_max": 0.04
   },
   "witbalans": {
     "warmte": 0.04,
@@ -14,13 +18,14 @@
   "toon": {
     "hooglicht_zachtheid": 0.6,
     "contrast": 0.18,
+    "middentonen_licht": 0.12,
     "zwart_optillen": 0.035,
     "wit_plafond": 0.02
   },
   "kleur": {
-    "verzadiging": 0.82,
+    "verzadiging": 0.92,
     "blauw_ontzadigen": 0.55,
-    "blauw_naar_warm": 0.25
+    "blauw_naar_warm": 0.15
   },
   "splittoning": {
     "schaduw_kleur": [
